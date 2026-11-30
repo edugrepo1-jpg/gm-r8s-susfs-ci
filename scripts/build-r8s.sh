@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-KERNEL_COMMIT=9bc2028f67555d939fc59099c419417a8253adde
+KERNEL_COMMIT=ec99bf94d74cc877d7d8897574cbb0f9661ccab2
 KSU_COMMIT=e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
 KERNEL_REPO=https://github.com/edugrepo1-jpg/android_kernel_samsung_exynos990.git
 WORK=$(mktemp -d "${RUNNER_TEMP:?}/r8s-susfs.XXXXXX")
@@ -60,7 +60,7 @@ trap finish EXIT
         KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
         KSU_SUSFS_OPEN_REDIRECT KSU_SUSFS_SUS_MAP)
     printf 'CONFIG_%s=y\r\n' "${required_susfs[@]}" >> arch/arm64/configs/r8s.config
-    bash cos17/build.sh
+    MAKEFLAGS=-k bash cos17/build.sh
     cp out/.config out/System.map "$EXPORT/"
     mv "$EXPORT/.config" "$EXPORT/kernel.config"
     for option in "${required_susfs[@]}" CRYPTO_LZ4 WQ_POWER_EFFICIENT_DEFAULT \
