@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-KERNEL_COMMIT=36e4c386406666f2a168c6e5e70ef8baf67d13b6
+KERNEL_COMMIT=9bc2028f67555d939fc59099c419417a8253adde
 KSU_COMMIT=e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
 KERNEL_REPO=https://github.com/edugrepo1-jpg/android_kernel_samsung_exynos990.git
 WORK=$(mktemp -d "${RUNNER_TEMP:?}/r8s-susfs.XXXXXX")
@@ -55,19 +55,24 @@ trap finish EXIT
     grep -Eq '^#define SUSFS_VERSION "v2\.3\.0"$' "$SOURCE/include/linux/susfs.h"
 
     cd "$SOURCE"
+    required_susfs=(KSU_SUSFS KSU_SUSFS_SUS_PATH KSU_SUSFS_SUS_MOUNT
+        KSU_SUSFS_SUS_KSTAT KSU_SUSFS_SPOOF_UNAME KSU_SUSFS_ENABLE_LOG
+        KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+        KSU_SUSFS_OPEN_REDIRECT KSU_SUSFS_SUS_MAP)
+    printf 'CONFIG_%s=y\r\n' "${required_susfs[@]}" >> arch/arm64/configs/r8s.config
     bash cos17/build.sh
-    for option in KSU_SUSFS KSU_SUSFS_SUS_PATH KSU_SUSFS_SUS_MOUNT \
-        KSU_SUSFS_SUS_KSTAT KSU_SUSFS_SPOOF_UNAME KSU_SUSFS_ENABLE_LOG \
-        KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
-        KSU_SUSFS_OPEN_REDIRECT KSU_SUSFS_SUS_MAP; do
-        grep -Fxq "CONFIG_${option}=y" out/.config
+    cp out/.config out/System.map "$EXPORT/"
+    mv "$EXPORT/.config" "$EXPORT/kernel.config"
+    for option in "${required_susfs[@]}" CRYPTO_LZ4 WQ_POWER_EFFICIENT_DEFAULT \
+        VIRTUALIZATION VHOST VHOST_VSOCK VSOCKETS VSOCKETS_DIAG VIRTIO_VSOCKETS_COMMON; do
+        grep -Fxq "CONFIG_${option}=y" out/.config || { echo "Missing CONFIG_${option}=y"; exit 1; }
     done
     grep -Fxq -- '-- KernelSU-Next version: 33327' out/cos17-kernel-build.log
     for symbol in ksu_handle_susfs_cmd susfs_init susfs_show_version susfs_show_variant susfs_get_enabled_features; do
-        grep -Eq " [tT] ${symbol}$" out/System.map
+        grep -Eq " [tT] ${symbol}$" out/System.map || { echo "Missing symbol $symbol"; exit 1; }
     done
 
-    cp out/cos17-artifacts/{Image,System.map,kernel.config,dtb.img,dtbo.img,manifest.json,kernel-source.patch,ksu-source.patch} "$EXPORT/"
+    cp out/cos17-artifacts/{Image,dtb.img,dtbo.img,manifest.json,kernel-source.patch,ksu-source.patch} "$EXPORT/"
     cp "$INPUT/"{kernel.patch,ksu.patch,SUSFS-LICENSE} "$EXPORT/"
     jq --arg overlay_sha256 "$OVERLAY_SHA256" '. + {susfs_version: "v2.3.0", overlay_sha256: $overlay_sha256}' \
         "$EXPORT/manifest.json" > "$EXPORT/manifest.updated.json"
