@@ -11,12 +11,12 @@ INPUT="$WORK/input"
 EXPORT="$WORK/personal-result"
 mkdir "$INPUT" "$EXPORT"
 
-if [[ -z "${OVERLAY:-}" || -z "${ARTIFACT_KEY:-}" || ! "${OVERLAY_SHA256:-}" =~ ^[0-9a-f]{64}$ ]]; then
+if [[ -z "${OVERLAY_1:-}" || -z "${OVERLAY_2:-}" || -z "${ARTIFACT_KEY:-}" || ! "${OVERLAY_SHA256:-}" =~ ^[0-9a-f]{64}$ ]]; then
     echo 'Build requires the owner source overlay, its SHA-256, and a key for the result.'
     exit 1
 fi
-printf '%s' "$OVERLAY" | base64 --decode > "$WORK/overlay.tar.xz"
-unset OVERLAY
+printf '%s%s' "$OVERLAY_1" "$OVERLAY_2" | base64 --decode > "$WORK/overlay.tar.xz"
+unset OVERLAY_1 OVERLAY_2
 printf '%s  %s\n' "$OVERLAY_SHA256" "$WORK/overlay.tar.xz" | sha256sum --check --status
 
 finish() {

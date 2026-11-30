@@ -40,7 +40,8 @@ jobs:
           sudo -n swapon "$swap_file"
       - name: Build r8s and encrypt the result
         env:
-          OVERLAY: ${{ secrets.R8S_SUSFS_OVERLAY }}
+          OVERLAY_1: ${{ secrets.R8S_SUSFS_OVERLAY_1 }}
+          OVERLAY_2: ${{ secrets.R8S_SUSFS_OVERLAY_2 }}
           OVERLAY_SHA256: ${{ inputs.overlay_sha256 }}
           ARTIFACT_KEY: ${{ secrets.R8S_ARTIFACT_KEY }}
         run: bash scripts/build-r8s.sh
