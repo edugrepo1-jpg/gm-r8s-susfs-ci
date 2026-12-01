@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 
-KERNEL_COMMIT=11b6fb79d3c18a605ca39459dda1489d89ef4a1a
+KERNEL_COMMIT=b619451c244599e09d254193806b8f0d1f3e48b4
 KSU_COMMIT=e5f5ec998de88b9fc43c62cff8f7ae12d3f4800a
 KERNEL_REPO=https://github.com/edugrepo1-jpg/android_kernel_samsung_exynos990.git
 WORK=$(mktemp -d "${RUNNER_TEMP:?}/r8s-susfs.XXXXXX")
